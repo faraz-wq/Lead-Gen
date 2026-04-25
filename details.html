@@ -46,6 +46,18 @@
         }
 
         /* TOP CONTROL BAR */
+        .logo-box {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .brand-logo {
+            height: 30px;
+            width: auto;
+            object-fit: contain;
+        }
+
         .control-bar {
             display: flex;
             justify-content: space-between;
@@ -124,12 +136,19 @@
         /* TABS WORKSPACE */
 
         /* TABS WORKSPACE */
+        .dashboard-layout {
+            display: grid;
+            grid-template-columns: 2.1fr 1fr;
+            gap: 1.5rem;
+            align-items: start;
+        }
+
         .tabs-container {
             background: var(--black2);
             border: 1px solid var(--border);
             border-radius: 12px;
             overflow: hidden;
-            min-height: 500px;
+            min-height: 600px;
         }
 
         .tabs-header {
@@ -169,6 +188,18 @@
 
         .tab-content.active {
             display: block;
+        }
+
+        /* PERSISTENT NOTES SIDEBAR */
+        .notes-sidebar {
+            background: var(--black2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            min-height: 600px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
         }
 
         /* OVERVIEW TAB LAYOUT */
@@ -414,22 +445,37 @@
             });
 
             // Email templates
+            function parseEmail(val) {
+                if (!val) return '';
+                if (typeof val === 'string' && val.startsWith('{')) {
+                    try {
+                        const parsed = JSON.parse(val);
+                        return parsed.body || parsed.text || val;
+                    } catch (e) { return val; }
+                }
+                return val;
+            }
+
             const emailTemplates = {
-                'Main': { val: dataMap['main email body'] || '', label: 'Main Email Body' },
-                'Follow-up 1': { val: dataMap['follow up 1'] || '', label: 'Follow Up 1' },
-                'Follow-up 2': { val: dataMap['follow up 2'] || '', label: 'Follow Up 2' }
+                'Main': { val: parseEmail(dataMap['main email body']), label: 'Main Email Body' },
+                'Follow-up 1': { val: parseEmail(dataMap['follow up 1']), label: 'Follow Up 1' },
+                'Follow-up 2': { val: parseEmail(dataMap['follow up 2']), label: 'Follow Up 2' }
             };
 
             document.getElementById('mainLayout').innerHTML = `
                 <div class="control-bar">
-                    <a href="index.html" class="back-btn">[ Back ]</a>
+                    <div class="logo-box">
+                        <img src="raw-talks-logo.png" alt="RAW TALKS" class="brand-logo">
+                        <a href="index.html" class="back-btn">[ Back ]</a>
+                    </div>
                     <div class="action-group">
                         Actions: 
                         ${!isEnriched && apolloId ? `
                             <button id="enrichBtn" class="action-btn" style="background:var(--red); color:white; border:none" onclick="enrichLead('${apolloId}')">Enrich Lead</button>
-                        ` : '<span style="color:var(--green)">✓ Enriched</span>'}
+                        ` : ''}
+                        <button class="action-btn" onclick="syncWithSheet()">Sync</button>
                         <button class="action-btn" onclick="copyValue('${dataMap['email address'] || ''}')">Email</button>
-                        <button class="action-btn" onclick="copyValue('${dataMap['linkedin url'] || ''}')">Copy LinkedIn</button>
+                        <button class="action-btn" onclick="copyValue('${dataMap['linkedin url'] || ''}')">LinkedIn</button>
                         <button class="action-btn" onclick="copyAllData()">Export</button>
                     </div>
                 </div>
@@ -439,74 +485,77 @@
                     <div class="subtitle">${role} ${company ? `@ ${company}` : ''}</div>
                 </div>
 
-                <div class="tabs-container">
-                    <div class="tabs-header">
-                        <button class="tab-btn active" onclick="switchTab('overview', this)">Overview</button>
+                <div class="dashboard-layout">
+                    <!-- LEFT COLUMN (2/3) -->
+                    <div class="tabs-container">
+                        <div class="tabs-header">
+                            <button class="tab-btn active" onclick="switchTab('overview', this)">Overview</button>
+                            ${isEnriched ? `
+                                <button class="tab-btn" onclick="switchTab('emails', this)">Emails</button>
+                            ` : ''}
+                        </div>
+
+                        <div id="overview" class="tab-content active">
+                            <div class="overview-grid">
+                                <div class="col">
+                                    ${profileHtml || '<div class="info-text" style="color:var(--muted)">No profile details found.</div>'}
+                                </div>
+                                <div class="col">
+                                    <div class="info-block">
+                                        <span class="info-label">LinkedIn URL</span>
+                                        <div class="info-text"><a href="${dataMap['linkedin url']}" target="_blank" style="color:var(--red)">View Profile ↗</a></div>
+                                    </div>
+                                    ${keyInsightsHtml || '<div class="info-text" style="color:var(--muted)">No additional insights found.</div>'}
+                                </div>
+                            </div>
+                        </div>
+
                         ${isEnriched ? `
-                            <button class="tab-btn" onclick="switchTab('emails', this)">Emails</button>
+                        <div id="emails" class="tab-content">
+                            <div class="nested-tabs">
+                                <button class="nested-tab-btn active" onclick="switchNestedTab('main', this)">Main</button>
+                                <button class="nested-tab-btn" onclick="switchNestedTab('f1', this)">Follow-up 1</button>
+                                <button class="nested-tab-btn" onclick="switchNestedTab('f2', this)">Follow-up 2</button>
+                            </div>
+                            <div class="email-workspace">
+                                <div id="email-main" class="email-pane">
+                                    <textarea id="text-main" class="email-editor" oninput="autoResize(this)" onblur="syncField('main', 'Main Email Body')">${emailTemplates['Main'].val}</textarea>
+                                    <div class="sync-bar" style="display:flex; justify-content:space-between; margin-top:0.5rem">
+                                        <div id="sync-status-main" class="sync-status"><span class="status-dot"></span> Draft Saved</div>
+                                        <button class="action-btn" onclick="copyFromEditor('text-main')">Copy Template</button>
+                                    </div>
+                                </div>
+                                <div id="email-f1" class="email-pane" style="display:none">
+                                    <textarea id="text-f1" class="email-editor" oninput="autoResize(this)" onblur="syncField('f1', 'Follow Up 1')">${emailTemplates['Follow-up 1'].val}</textarea>
+                                    <div class="sync-bar" style="display:flex; justify-content:space-between; margin-top:0.5rem">
+                                        <div id="sync-status-f1" class="sync-status"><span class="status-dot"></span> Draft Saved</div>
+                                        <button class="action-btn" onclick="copyFromEditor('text-f1')">Copy Template</button>
+                                    </div>
+                                </div>
+                                <div id="email-f2" class="email-pane" style="display:none">
+                                    <textarea id="text-f2" class="email-editor" oninput="autoResize(this)" onblur="syncField('f2', 'Follow Up 2')">${emailTemplates['Follow-up 2'].val}</textarea>
+                                    <div class="sync-bar" style="display:flex; justify-content:space-between; margin-top:0.5rem">
+                                        <div id="sync-status-f2" class="sync-status"><span class="status-dot"></span> Draft Saved</div>
+                                        <button class="action-btn" onclick="copyFromEditor('text-f2')">Copy Template</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                         ` : ''}
-                        <button class="tab-btn" onclick="switchTab('notes', this)">Notes</button>
                     </div>
 
-                    <div id="overview" class="tab-content active">
-                        <div class="overview-grid">
-                            <div class="col">
-                                ${profileHtml || '<div class="info-text" style="color:var(--muted)">No profile details found.</div>'}
-                            </div>
-                            <div class="col">
-                                <div class="info-block">
-                                    <span class="info-label">LinkedIn URL</span>
-                                    <div class="info-text"><a href="${dataMap['linkedin url']}" target="_blank" style="color:var(--red)">View Profile ↗</a></div>
-                                </div>
-                                ${keyInsightsHtml || '<div class="info-text" style="color:var(--muted)">No additional insights found.</div>'}
-                            </div>
-                        </div>
-                    </div>
-
-                    ${isEnriched ? `
-                    <div id="emails" class="tab-content">
-                        <div class="nested-tabs">
-                            <button class="nested-tab-btn active" onclick="switchNestedTab('main', this)">Main</button>
-                            <button class="nested-tab-btn" onclick="switchNestedTab('f1', this)">Follow-up 1</button>
-                            <button class="nested-tab-btn" onclick="switchNestedTab('f2', this)">Follow-up 2</button>
-                        </div>
-                        <div class="email-workspace">
-                            <div id="email-main" class="email-pane">
-                                <textarea id="text-main" class="email-editor" oninput="autoResize(this)" onblur="syncField('main', 'Main Email Body')">${emailTemplates['Main'].val}</textarea>
-                                <div class="sync-bar" style="display:flex; justify-content:space-between; margin-top:0.5rem">
-                                    <div id="sync-status-main" class="sync-status"><span class="status-dot"></span> Draft Saved</div>
-                                    <button class="action-btn" onclick="copyFromEditor('text-main')">Copy Template</button>
-                                </div>
-                            </div>
-                            <div id="email-f1" class="email-pane" style="display:none">
-                                <textarea id="text-f1" class="email-editor" oninput="autoResize(this)" onblur="syncField('f1', 'Follow Up 1')">${emailTemplates['Follow-up 1'].val}</textarea>
-                                <div class="sync-bar" style="display:flex; justify-content:space-between; margin-top:0.5rem">
-                                    <div id="sync-status-f1" class="sync-status"><span class="status-dot"></span> Draft Saved</div>
-                                    <button class="action-btn" onclick="copyFromEditor('text-f1')">Copy Template</button>
-                                </div>
-                            </div>
-                            <div id="email-f2" class="email-pane" style="display:none">
-                                <textarea id="text-f2" class="email-editor" oninput="autoResize(this)" onblur="syncField('f2', 'Follow Up 2')">${emailTemplates['Follow-up 2'].val}</textarea>
-                                <div class="sync-bar" style="display:flex; justify-content:space-between; margin-top:0.5rem">
-                                    <div id="sync-status-f2" class="sync-status"><span class="status-dot"></span> Draft Saved</div>
-                                    <button class="action-btn" onclick="copyFromEditor('text-f2')">Copy Template</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    ` : ''}
-
-                    <div id="notes" class="tab-content">
-                        <div class="notes-workspace">
-                            <div class="section-header">Internal Notes</div>
-                            <textarea id="noteEditor" class="notes-editor" placeholder="Write private notes about this lead..." onblur="syncField('note', 'Notes')">${getNote(data.noteKey)}</textarea>
-                            <div id="sync-status-note" class="sync-status"><span class="status-dot"></span> All changes saved locally</div>
-                            
-                            <div class="history-section">
-                                <div class="section-header" style="color:var(--muted)">Recent Activity</div>
-                                <div class="history-item">Manual note updated • Just now</div>
-                                <div class="history-item">Profile imported from Sheets • Apr 25, 2026</div>
-                            </div>
+                    <!-- RIGHT COLUMN (1/3) -->
+                    <div class="notes-sidebar">
+                        <div class="section-header" style="margin-bottom:0">Additional Notes</div>
+                        <textarea id="noteEditor" class="notes-editor" style="height:320px" 
+                            placeholder="Write private notes about this lead..." 
+                            onblur="syncField('note', 'Notes')">${getNote(data.noteKey)}</textarea>
+                        <div id="sync-status-note" class="sync-status"><span class="status-dot"></span> All changes saved locally</div>
+                        
+                        <div class="history-section">
+                            <div class="section-header" style="color:var(--muted); font-size:10px">Recent Activity</div>
+                            <div class="history-item">Manual note updated • Just now</div>
+                            <div class="history-item">Profile imported from Sheets • Apr 25, 2026</div>
                         </div>
                     </div>
                 </div>
@@ -517,6 +566,54 @@
                 const mainText = document.getElementById('text-main');
                 if (mainText) autoResize(mainText);
             }, 100);
+        }
+
+        async function syncWithSheet() {
+            const currentLead = JSON.parse(localStorage.getItem('selected_lead'));
+            if (!currentLead) return;
+            
+            const apolloId = currentLead.values[currentLead.labels.findIndex(l => l.toLowerCase().includes('apollo id') || l.toLowerCase().includes('apollo_id'))];
+            const name = currentLead.values[currentLead.labels.findIndex(l => l.toLowerCase().includes('name'))];
+            
+            showToast('Syncing with Sheet...');
+            
+            try {
+                const SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json`;
+                const res = await fetch(SHEET_URL + '&t=' + Date.now());
+                const text = await res.text();
+                const json = JSON.parse(text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\)/)[1]);
+                const rows = json.table.rows;
+                const labels = rows[0].c.map(cell => cell ? String(cell.v) : '');
+
+                // Find this lead in the fresh data
+                const allMatches = rows.filter((r, i) => {
+                    if (i === 0) return false;
+                    const rowData = r.c.map(cell => cell ? String(cell.v) : '');
+                    const rowApolloId = rowData[labels.findIndex(l => l.toLowerCase().includes('apollo id') || l.toLowerCase().includes('apollo_id'))];
+                    const rowName = rowData[labels.findIndex(l => l.toLowerCase().includes('name'))];
+                    return (apolloId && rowApolloId === apolloId) || (name && rowName === name);
+                });
+
+                if (allMatches.length > 0) {
+                    // Smart Selection: Pick the row with the most content (non-null columns)
+                    const bestRow = allMatches.reduce((prev, curr) => {
+                        const prevCount = prev.c.filter(cell => cell && cell.v).length;
+                        const currCount = curr.c.filter(cell => cell && cell.v).length;
+                        return currCount > prevCount ? curr : prev;
+                    });
+
+                    const freshValues = bestRow.c.map(cell => cell ? String(cell.v) : '');
+                    const updatedLead = { ...currentLead, values: freshValues, labels: labels };
+                    localStorage.setItem('selected_lead', JSON.stringify(updatedLead));
+                    loadLead();
+                    showToast('Data Synced!');
+                } else {
+                    showToast('Lead not found in sheet.');
+                }
+            } catch (e) {
+                console.error(e);
+                showToast('Sync failed. Please try again.');
+            }
         }
 
         async function enrichLead(apolloId) {
@@ -534,10 +631,11 @@
                 });
                 
                 if (res.ok) {
-                    btn.textContent = 'Success!';
-                    btn.style.background = 'var(--green)';
-                    showToast('Lead Enriched! Please wait for sheet update...');
-                    setTimeout(() => window.location.reload(), 2000);
+                    btn.textContent = 'Wait 10s...';
+                    btn.style.background = 'var(--blue)';
+                    showToast('Workflow started! Fetching data in 10s...');
+                    // Give the automation time to update the sheet
+                    setTimeout(() => syncWithSheet(), 10000);
                 } else {
                     throw new Error();
                 }

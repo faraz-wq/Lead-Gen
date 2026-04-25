@@ -56,6 +56,27 @@
             z-index: 100;
         }
 
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .brand-logo {
+            height: 40px;
+            width: auto;
+            object-fit: contain;
+        }
+
+        .brand h1 {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 32px;
+            letter-spacing: 0.05em;
+            color: var(--red);
+            margin: 0;
+            line-height: 1;
+        }
+
         .logo {
             font-family: 'Bebas Neue', sans-serif;
             font-size: 22px;
@@ -829,12 +850,14 @@
 
     <header>
         <div class="logo">
-            <div class="logo-dot"></div>
-            ICP LEAD FINDER
+            <img src="raw-talks-logo.png" alt="RAW TALKS" class="brand-logo">
+            <div class="brand">
+                LEAD FINDER
+            </div>
         </div>
         <div class="nav-pills">
             <button class="nav-pill active">Search</button>
-            <button class="nav-pill" onclick="loadSheet()">Refresh</button>
+            <button class="nav-pill" onclick="loadSheet()">Refresh Pulse</button>
             <a class="nav-pill"
                 href="https://docs.google.com/spreadsheets/d/1lh6q-dmO7Nqyf8Cd8-Z7uy4RBCy55BDrREsgHU3fI5w/edit"
                 target="_blank" style="text-decoration:none">↗ Sheet</a>
@@ -1036,19 +1059,45 @@
                 document.getElementById('statCols').textContent = cols.length;
                 document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString();
 
-                let html = '<div class="cards-grid">';
+                // DEDUPLICATION LOGIC
+                const leadMap = new Map();
 
                 rows.forEach((r, i) => {
                     if (i === 0) return; // Skip header row
+                    
+                    const apolloIdVal = apolloIdIdx !== -1 && r.c[apolloIdIdx] && r.c[apolloIdIdx].v ? String(r.c[apolloIdIdx].v) : '';
+                    const nameVal = nameIdx !== -1 && r.c[nameIdx] && r.c[nameIdx].v ? String(r.c[nameIdx].v) : '';
+                    const companyVal = r.c[3] && r.c[3].v ? String(r.c[3].v) : ''; // Role index is 2, Org is 3
+                    
+                    // Create a unique key: Apollo ID or Name+Company
+                    const key = apolloIdVal || `${nameVal.toLowerCase().trim()}-${companyVal.toLowerCase().trim()}`;
+                    if (!key || (nameVal === '' && !apolloIdVal)) return;
+
+                    const isEnriched = enrichmentIdxs.some(idx => idx !== -1 && r.c[idx] && r.c[idx].v);
+                    
+                    // If we have a duplicate, keep the enriched one or the first one
+                    if (!leadMap.has(key)) {
+                        leadMap.set(key, { row: r, index: i, enriched: isEnriched });
+                    } else if (isEnriched && !leadMap.get(key).enriched) {
+                        // Replace existing non-enriched with this enriched one
+                        leadMap.set(key, { row: r, index: i, enriched: isEnriched });
+                    }
+                });
+
+                // Convert map back to array for rendering
+                const uniqueLeads = Array.from(leadMap.values());
+                let html = '<div class="cards-grid">';
+
+                uniqueLeads.forEach((lead) => {
+                    const r = lead.row;
+                    const i = lead.index;
+                    const isEnriched = lead.enriched;
 
                     const titleIdx = nameIdx !== -1 ? nameIdx : 0;
                     const mainTitle = r.c[titleIdx] && r.c[titleIdx].v ? String(r.c[titleIdx].v) : `Lead #${i}`;
                     
                     const apolloIdVal = apolloIdIdx !== -1 && r.c[apolloIdIdx] && r.c[apolloIdIdx].v ? String(r.c[apolloIdIdx].v) : '';
                     const roleVal = roleIdx !== -1 && r.c[roleIdx] && r.c[roleIdx].v ? String(r.c[roleIdx].v) : 'Professional';
-
-                    // Check if already enriched
-                    const isEnriched = enrichmentIdxs.some(idx => idx !== -1 && r.c[idx] && r.c[idx].v);
 
                     html += `
                     <div class="lead-card">
