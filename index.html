@@ -561,57 +561,7 @@
             background: rgba(0, 0, 0, 0.2);
         }
 
-        /* NOTES SECTION */
-        .notes-section {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .notes-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .notes-label {
-            font-family: 'Space Mono', monospace;
-            font-size: 10px;
-            color: var(--muted);
-            text-transform: uppercase;
-        }
-
-        .notes-status {
-            font-size: 10px;
-            color: var(--green);
-            opacity: 0;
-            transition: opacity 0.3s;
-        }
-
-        .notes-status.saved {
-            opacity: 1;
-        }
-
-        .notes-input {
-            width: 100%;
-            height: 60px;
-            background: var(--black4);
-            border: 1px solid var(--border2);
-            border-radius: 4px;
-            color: var(--cream);
-            padding: 8px;
-            font-size: 12px;
-            font-family: 'Inter', sans-serif;
-            resize: none;
-            outline: none;
-            transition: border-color 0.2s;
-        }
-
-        .notes-input:focus {
-            border-color: var(--muted);
-        }
-
-        /* SKELETON CARDS */
+        /* EMPTY STATE */
         .skel-card {
             background: var(--black2);
             border: 1px solid var(--border);
@@ -1036,65 +986,6 @@
                         btnText.textContent = 'RUN LEAD SEARCH';
         }
 
-        function getNoteKey(row, cols) {
-            // Use Name + Company or just first 3 values to create a unique identifier
-            const values = row.c.slice(0, 3).map(cell => cell && cell.v != null ? String(cell.v) : '');
-            return 'note_' + btoa(values.join('|')).substring(0, 32);
-        }
-
-        function saveNote(key, value) {
-            const notes = JSON.parse(localStorage.getItem('icp_leads_notes') || '{}');
-            notes[key] = value;
-            localStorage.setItem('icp_leads_notes', JSON.stringify(notes));
-
-            const statusEl = document.querySelector(`.status-${key}`);
-            if (statusEl) {
-                statusEl.classList.add('saved');
-                statusEl.textContent = 'Saved Locally';
-                setTimeout(() => statusEl.classList.remove('saved'), 2000);
-            }
-        }
-
-        async function saveAndSyncNote(key, value, rowNumber) {
-            saveNote(key, value);
-            
-            const statusEl = document.querySelector(`.status-${key}`);
-            if (statusEl) {
-                statusEl.classList.add('saved');
-                statusEl.textContent = 'Syncing...';
-                statusEl.style.color = 'var(--amber)';
-            }
-
-            try {
-                // We use the same webhook or a dedicated one if available
-                // For now, let's assume the user will set up an endpoint that handles {row, note}
-                const syncRes = await fetch(WEBHOOK, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ 
-                        action: 'update_note',
-                        sheetId: SHEET_ID,
-                        row: rowNumber, 
-                        note: value 
-                    })
-                });
-                
-                if (syncRes.ok) {
-                    if (statusEl) {
-                        statusEl.textContent = 'Synced to Sheet ✓';
-                        statusEl.style.color = 'var(--green)';
-                    }
-                } else {
-                    throw new Error('Sync failed');
-                }
-            } catch (e) {
-                if (statusEl) {
-                    statusEl.textContent = 'Sync Error (Local Only)';
-                    statusEl.style.color = 'var(--red)';
-                }
-            }
-        }
-
         function getNote(key) {
             const notes = JSON.parse(localStorage.getItem('icp_leads_notes') || '{}');
             return notes[key] || '';
@@ -1134,7 +1025,6 @@
 
                 // Find key indexes
                 const nameIdx = realLabels.findIndex(l => l.toLowerCase().includes('name'));
-                const notesIdx = realLabels.findIndex(l => l.toLowerCase().includes('note'));
                 const apolloIdIdx = realLabels.findIndex(l => l.toLowerCase().includes('apollo id'));
                 const roleIdx = realLabels.findIndex(l => l.toLowerCase().includes('title') || l.toLowerCase().includes('role') || l.toLowerCase().includes('position'));
 
@@ -1151,8 +1041,6 @@
                 rows.forEach((r, i) => {
                     if (i === 0) return; // Skip header row
 
-                    const key = getNoteKey(r, cols);
-                    
                     const titleIdx = nameIdx !== -1 ? nameIdx : 0;
                     const mainTitle = r.c[titleIdx] && r.c[titleIdx].v ? String(r.c[titleIdx].v) : `Lead #${i}`;
                     
@@ -1162,15 +1050,9 @@
                     // Check if already enriched
                     const isEnriched = enrichmentIdxs.some(idx => idx !== -1 && r.c[idx] && r.c[idx].v);
 
-                    // Get or Load Note
-                    let noteValue = getNote(key); 
-                    if (notesIdx !== -1 && r.c[notesIdx] && r.c[notesIdx].v) {
-                        const sheetNote = String(r.c[notesIdx].v);
-                        if (sheetNote && !noteValue) noteValue = sheetNote;
-                    }
-
                     html += `
-                                      <div class="card-header">
+                    <div class="lead-card">
+                        <div class="card-header">
                             <div class="card-title">${mainTitle}</div>
                             <div style="display:flex; flex-direction:column; align-items:flex-end; gap:2px">
                                 <div class="row-num" style="width:auto">#${i}</div>
@@ -1182,60 +1064,12 @@
                             
                             <div class="card-actions">
                                 ${apolloIdVal && !isEnriched ? `<button class="enrich-btn" style="margin-left:0" onclick="enrichLead('${apolloIdVal}', this, 'enrich-${i}')">Enrich Lead</button>` : ''}
-                                <button class="secondary-btn" onclick="toggleDetails('details-${i}')">Details</button>
-                                ${isEnriched ? `<button class="secondary-btn" onclick="toggleDetails('enrich-section-${i}')">Enriched Info</button>` : ''}
+                                ${isEnriched ? '<div class="live-badge" style="background: rgba(34, 197, 94, 0.08); border-color: rgba(34, 197, 94, 0.2); color: #86efac; font-size: 8px;">ENRICHED</div>' : ''}
                                 <button class="secondary-btn view-full-btn" onclick="viewFullDetails(${i})">View Full Content ↗</button>
                             </div>
 
-                            <div id="details-${i}" class="details-section">
-`;
-
-                    realLabels.forEach((colName, ci) => {
-                        // Skip rendering the field used as the title
-                        if (ci === titleIdx) return;
-                        // Skip Notes as it's in the footer
-                        if (ci === notesIdx) return;
-                        // Skip Apollo ID as it's in the header
-                        if (ci === apolloIdIdx) return;
-
-                        const cell = r.c && r.c[ci];
-                        const val = cell && cell.v != null ? String(cell.v) : '';
-                        if (!val) return;
-
-                        let display = val;
-                        if (val.startsWith('http')) {
-                            display = `<a href="${val}" target="_blank">View Link ↗</a>`;
-                        }
-
-                        // Special class for Apollo ID or similar IDs to de-emphasize
-                        const isId = colName.toLowerCase().includes('id');
-                        const isEnrichField = enrichmentFields.includes(colName.toLowerCase());
-                        const fieldClass = isId ? 'muted-text' : '';
-                        const containerClass = isEnrichField ? 'enrichment-info' : 'card-field';
-                        const labelClass = isEnrichField ? 'card-label' : (isId ? 'muted-text' : '');
-
-                        html += `
-                            <div class="${containerClass}">
-                                <span class="card-label ${labelClass}">${colName}</span>
-                                <span class="card-value ${fieldClass}">${display}</span>
-                            </div>`;
-                    });
-
-                    html += `
-                            </div>
                             <div id="enrich-section-${i}" class="details-section">
-                                <div id="enrich-${i}" class="enriched-results" style="display:block; margin-top:0; background:transparent; border:none; padding:0"></div>
-                            </div>
-                        </div>
-                        <div class="card-footer">
-                            <div class="notes-section">
-                                <div class="notes-header">
-                                    <span class="notes-label">Internal Notes</span>
-                                    <span class="notes-status status-${key}">Saved</span>
-                                </div>
-                                <textarea class="notes-input" 
-                                    placeholder="Add private notes here (syncs to sheet)..." 
-                                    onblur="saveAndSyncNote('${key}', this.value, ${i + 1})">${noteValue}</textarea>
+                                <div id="enrich-${i}" class="enriched-results" style="display:block; margin-top:15px; background:transparent; border-top:1px dashed var(--border); padding:15px 0 0 0"></div>
                             </div>
                         </div>
                     </div>`;
@@ -1311,6 +1145,10 @@
                 container.innerHTML = html;
                 container.classList.add('show');
                 
+                // Show the parent section if it's hidden
+                const parentSection = document.getElementById(containerId.replace('enrich-', 'enrich-section-'));
+                if (parentSection) parentSection.classList.add('show');
+                
                 // Update button and card state
                 btn.textContent = 'ENRICHED ✓';
                 btn.style.background = 'var(--green)';
@@ -1366,7 +1204,9 @@
 
             const leadData = {
                 labels: labels,
-                values: row.c.map(cell => cell && cell.v != null ? String(cell.v) : '')
+                values: row.c.map(cell => cell && cell.v != null ? String(cell.v) : ''),
+                rowNumber: rowIndex + 1,
+                noteKey: 'note_' + btoa(labels.slice(0, 3).map((l, ci) => row.c[ci] && row.c[ci].v != null ? String(row.c[ci].v) : '').join('|')).substring(0, 32)
             };
 
             localStorage.setItem('selected_lead', JSON.stringify(leadData));
