@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ICP Lead Finder</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --black: #0a0a0a;
+            --black2: #111111;
+            --black3: #1a1a1a;
+            --black4: #222222;
+            --cream: #f0ebe0;
+            --cream2: #d9d2c0;
+            --red: #e8351a;
+            --red2: #ff4422;
+            --white: #ffffff;
+            --muted: #666666;
+            --border: #2a2a2a;
+            --border2: #333333;
+            --green: #22c55e;
+            --amber: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--black);
+            color: var(--cream);
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* HEADER */
+        header {
+            border-bottom: 1px solid var(--border);
+            padding: 0 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 56px;
+            position: sticky;
+            top: 0;
+            background: var(--black);
+            z-index: 100;
+        }
+
+        .logo {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 22px;
+            letter-spacing: 0.08em;
+            color: var(--cream);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--red);
+            border-radius: 50%;
+        }
+
+        .nav-pills {
+            display: flex;
+            gap: 4px;
+        }
+
+        .nav-pill {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            padding: 5px 12px;
+            border-radius: 2px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            background: transparent;
+            color: var(--muted);
+            transition: all 0.15s;
+        }
+
+        .nav-pill:hover,
+        .nav-pill.active {
+            border-color: var(--border2);
+            color: var(--cream);
+            background: var(--black3);
+        }
+
+        .nav-pill.active {
+            color: var(--red);
+            border-color: var(--red);
+            background: rgba(232, 53, 26, 0.08);
+        }
+
+        /* MAIN LAYOUT */
+        .layout {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            min-height: calc(100vh - 56px);
+        }
+
+        /* LEFT PANEL */
+        .left-panel {
+            border-right: 1px solid var(--border);
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .hero-text {
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .eyebrow {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--red);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .eyebrow::before {
+            content: '';
+            display: block;
+            width: 20px;
+            height: 1px;
+            background: var(--red);
+        }
+
+        h1 {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 48px;
+            line-height: 0.95;
+            letter-spacing: 0.02em;
+            color: var(--white);
+            margin-bottom: 12px;
+        }
+
+        h1 span {
+            color: var(--red);
+        }
+
+        .hero-sub {
+            font-size: 13px;
+            color: var(--cream2);
+            line-height: 1.7;
+        }
+
+        .muted-text {
+            color: var(--muted) !important;
+            font-size: 11px !important;
+        }
+
+        /* FORM */
+        .field-label {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 120px;
+            resize: vertical;
+            background: var(--black3);
+            border: 1px solid var(--border2);
+            border-radius: 4px;
+            color: var(--cream);
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            padding: 14px;
+            outline: none;
+            transition: border-color 0.15s;
+            line-height: 1.6;
+        }
+
+        textarea:focus {
+            border-color: var(--red);
+        }
+
+        textarea::placeholder {
+            color: var(--muted);
+            font-style: italic;
+        }
+
+        .examples-label {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+
+        .examples {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .ex-btn {
+            text-align: left;
+            padding: 10px 12px;
+            background: var(--black3);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            color: var(--cream2);
+            font-family: 'Inter', sans-serif;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.15s;
+            line-height: 1.5;
+            position: relative;
+            padding-left: 24px;
+        }
+
+        .ex-btn::before {
+            content: '→';
+            position: absolute;
+            left: 10px;
+            color: var(--red);
+            font-size: 11px;
+        }
+
+        .ex-btn:hover {
+            border-color: var(--border2);
+            background: var(--black4);
+            color: var(--cream);
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 14px 20px;
+            background: var(--red);
+            border: none;
+            border-radius: 4px;
+            color: var(--white);
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 18px;
+            letter-spacing: 0.1em;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .submit-btn:hover {
+            background: var(--red2);
+        }
+
+        .submit-btn:active {
+            transform: scale(0.99);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .refresh-btn {
+            width: 100%;
+            padding: 10px;
+            background: transparent;
+            border: 1px solid var(--border2);
+            border-radius: 4px;
+            color: var(--muted);
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.06em;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .refresh-btn:hover {
+            border-color: var(--border2);
+            color: var(--cream);
+            background: var(--black3);
+        }
+
+        /* STATUS */
+        .status {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-family: 'Space Mono', monospace;
+            line-height: 1.5;
+        }
+
+        .status.show {
+            display: flex;
+        }
+
+        .status.loading {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: #93c5fd;
+        }
+
+        .status.success {
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            color: #86efac;
+        }
+
+        .status.error {
+            background: rgba(232, 53, 26, 0.1);
+            border: 1px solid rgba(232, 53, 26, 0.3);
+            color: #fca5a5;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .status.loading .status-dot {
+            background: #3b82f6;
+            animation: blink 1s infinite;
+        }
+
+        .status.success .status-dot {
+            background: var(--green);
+        }
+
+        .status.error .status-dot {
+            background: var(--red);
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: .2
+            }
+        }
+
+        /* STATS ROW */
+        .stats-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 1px;
+            background: var(--border);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .stat {
+            background: var(--black2);
+            padding: 14px 16px;
+            text-align: center;
+        }
+
+        .stat-val {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 28px;
+            color: var(--cream);
+            line-height: 1;
+            margin-bottom: 4px;
+        }
+
+        .stat-val.red {
+            color: var(--red);
+        }
+
+        .stat-lbl {
+            font-family: 'Space Mono', monospace;
+            font-size: 9px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        /* RIGHT PANEL */
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .right-header {
+            padding: 1.25rem 2rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--black2);
+        }
+
+        .right-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 20px;
+            letter-spacing: 0.06em;
+            color: var(--cream);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .live-badge {
+            font-family: 'Space Mono', monospace;
+            font-size: 9px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            padding: 3px 8px;
+            border-radius: 2px;
+            background: rgba(34, 197, 94, 0.15);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            color: #86efac;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .live-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--green);
+            animation: blink 2s infinite;
+        }
+
+        .sheet-link {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.06em;
+            color: var(--muted);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 12px;
+            border: 1px solid var(--border);
+            border-radius: 2px;
+            transition: all 0.15s;
+        }
+
+        .sheet-link:hover {
+            color: var(--cream);
+            border-color: var(--border2);
+            background: var(--black3);
+        }
+
+        /* RESULTS GRID */
+        .results-container {
+            flex: 1;
+            padding: 1.5rem 2rem;
+            overflow-y: auto;
+            background: var(--black);
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .lead-card {
+            background: var(--black2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .lead-card:hover {
+            border-color: var(--border2);
+            transform: translateY(-2px);
+        }
+
+        .card-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+            background: var(--black3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 18px;
+            letter-spacing: 0.04em;
+            color: var(--white);
+        }
+
+        .card-body {
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            flex-grow: 1;
+        }
+
+        .card-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .card-label {
+            font-family: 'Space Mono', monospace;
+            font-size: 9px;
+            text-transform: uppercase;
+            color: var(--muted);
+            letter-spacing: 0.05em;
+        }
+
+        .card-value {
+            font-size: 13px;
+            color: var(--cream2);
+            word-wrap: break-word;
+            line-height: 1.5;
+        }
+
+        .card-value a {
+            color: var(--red2);
+            text-decoration: none;
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+        }
+
+        .card-footer {
+            padding: 1rem 1.25rem;
+            border-top: 1px solid var(--border);
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        /* NOTES SECTION */
+        .notes-section {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .notes-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .notes-label {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            color: var(--muted);
+            text-transform: uppercase;
+        }
+
+        .notes-status {
+            font-size: 10px;
+            color: var(--green);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .notes-status.saved {
+            opacity: 1;
+        }
+
+        .notes-input {
+            width: 100%;
+            height: 60px;
+            background: var(--black4);
+            border: 1px solid var(--border2);
+            border-radius: 4px;
+            color: var(--cream);
+            padding: 8px;
+            font-size: 12px;
+            font-family: 'Inter', sans-serif;
+            resize: none;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .notes-input:focus {
+            border-color: var(--muted);
+        }
+
+        /* SKELETON CARDS */
+        .skel-card {
+            background: var(--black2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            height: 320px;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .skel-line {
+            height: 12px;
+            background: linear-gradient(90deg, var(--black3) 25%, var(--black4) 50%, var(--black3) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 2px;
+        }
+
+        /* EMPTY STATE */
+        .empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            min-height: 300px;
+            gap: 12px;
+            color: var(--muted);
+        }
+
+        .empty-icon {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 64px;
+            color: var(--border2);
+            line-height: 1;
+        }
+
+        .empty-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 22px;
+            letter-spacing: 0.06em;
+            color: var(--border2);
+        }
+
+        .empty-sub {
+            font-size: 12px;
+            color: var(--muted);
+            text-align: center;
+            max-width: 260px;
+            line-height: 1.6;
+        }
+
+        /* LOADING ROWS */
+        .skel {
+            height: 12px;
+            background: linear-gradient(90deg, var(--black3) 25%, var(--black4) 50%, var(--black3) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 2px;
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: 200% 0
+            }
+
+            100% {
+                background-position: -200% 0
+            }
+        }
+
+        /* FOOTER */
+        .right-footer {
+            border-top: 1px solid var(--border);
+            padding: 10px 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--black2);
+        }
+
+        .footer-info {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            color: var(--muted);
+            letter-spacing: 0.04em;
+        }
+
+        .footer-info span {
+            color: var(--red);
+        }
+
+        .last-updated {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            color: var(--muted);
+        }
+
+        /* DIVIDER */
+        .divider {
+            height: 1px;
+            background: var(--border);
+            margin: 0.5rem 0;
+        }
+
+        /* ENRICHMENT STYLES */
+        .enrich-btn {
+            font-family: 'Space Mono', monospace;
+            font-size: 9px;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border-radius: 4px;
+            background: var(--red);
+            border: 1px solid var(--red);
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-left: 10px;
+        }
+
+        .enrich-btn:hover {
+            background: var(--red2);
+            border-color: var(--red2);
+        }
+
+        .enrich-btn:disabled {
+            background: var(--black4);
+            border-color: var(--border2);
+            color: var(--muted);
+            cursor: not-allowed;
+        }
+
+        .enriched-results {
+            margin-top: 15px;
+            padding: 12px;
+            background: rgba(232, 53, 26, 0.03);
+            border: 1px solid rgba(232, 53, 26, 0.15);
+            border-radius: 6px;
+            display: none;
+        }
+
+        .enriched-results.show {
+            display: block;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .enriched-title {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            color: var(--red);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .enriched-title::before {
+            content: '✦';
+            font-size: 12px;
+        }
+
+        .enriched-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+        }
+
+        .enriched-item {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .enriched-label {
+            font-size: 9px;
+            color: var(--muted);
+            text-transform: uppercase;
+        }
+
+        .enriched-value {
+            font-size: 12px;
+            color: var(--cream);
+        }
+
+        .enrichment-info {
+            background: rgba(232, 53, 26, 0.05);
+            border-left: 2px solid var(--red);
+            padding: 8px 10px;
+            border-radius: 0 4px 4px 0;
+            margin: 4px 0;
+        }
+
+        /* SIMPLIFICATION STYLES */
+        .card-role {
+            font-size: 11px;
+            color: var(--muted);
+            font-family: 'Space Mono', monospace;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+            margin-top: -8px;
+            margin-bottom: 8px;
+        }
+
+        .card-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .secondary-btn {
+            font-family: 'Space Mono', monospace;
+            font-size: 9px;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            padding: 4px 8px;
+            border-radius: 4px;
+            background: var(--black3);
+            border: 1px solid var(--border2);
+            color: var(--cream2);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .secondary-btn:hover {
+            background: var(--black4);
+            border-color: var(--muted);
+            color: var(--white);
+        }
+
+        .details-section {
+            display: none;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px dashed var(--border);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .details-section.show {
+            display: block;
+        }
+
+        .view-full-btn {
+            background: transparent;
+            border: 1px solid var(--red);
+            color: var(--red);
+        }
+
+        .view-full-btn:hover {
+            background: rgba(232, 53, 26, 0.1);
+            color: var(--red2);
+            border-color: var(--red2);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">
+            <div class="logo-dot"></div>
+            ICP LEAD FINDER
+        </div>
+        <div class="nav-pills">
+            <button class="nav-pill active">Search</button>
+            <button class="nav-pill" onclick="loadSheet()">Refresh</button>
+            <a class="nav-pill"
+                href="https://docs.google.com/spreadsheets/d/1lh6q-dmO7Nqyf8Cd8-Z7uy4RBCy55BDrREsgHU3fI5w/edit"
+                target="_blank" style="text-decoration:none">↗ Sheet</a>
+        </div>
+    </header>
+
+    <div class="layout">
+
+        <!-- LEFT -->
+        <div class="left-panel">
+
+            <div class="hero-text">
+                <div class="eyebrow">AI-Powered Prospecting</div>
+                <h1>FIND YOUR<br><span>IDEAL</span><br>CUSTOMER</h1>
+                <p class="hero-sub">Describe who you're targeting. The agent searches, enriches, and populates your
+                    Google Sheet automatically.</p>
+            </div>
+
+            <div>
+                <label class="field-label">Describe your ICP</label>
+                <textarea id="icpInput"
+                    placeholder="e.g. Find me senior cardiologists in Hyderabad who are active on YouTube"></textarea>
+            </div>
+
+            <div>
+                <div class="examples-label">Quick examples</div>
+                <div class="examples">
+                    <button class="ex-btn" onclick="fill(this)">Senior cardiologists in Hyderabad active on
+                        YouTube</button>
+                    <button class="ex-btn" onclick="fill(this)">D2C founders in Mumbai with 50–200 employees</button>
+                    <button class="ex-btn" onclick="fill(this)">EdTech CTOs in Bangalore actively hiring
+                        engineers</button>
+                    <button class="ex-btn" onclick="fill(this)">Real estate developers in Pune with Instagram
+                        presence</button>
+                </div>
+            </div>
+
+            <div id="statusBar" class="status"></div>
+
+            <div style="display:flex;flex-direction:column;gap:8px">
+                <button class="submit-btn" id="submitBtn" onclick="submit()">
+                    <span id="btnText">RUN LEAD SEARCH</span>
+                    <span id="btnArrow">→</span>
+                </button>
+                <button class="refresh-btn" onclick="loadSheet()">↻ REFRESH SHEET DATA</button>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="stats-row">
+                <div class="stat">
+                    <div class="stat-val red" id="statRows">—</div>
+                    <div class="stat-lbl">Leads found</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-val" id="statCols">—</div>
+                    <div class="stat-lbl">Data fields</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-val" id="statRuns">0</div>
+                    <div class="stat-lbl">Searches run</div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- RIGHT -->
+        <div class="right-panel">
+
+            <div class="right-header">
+                <div class="right-title">
+                    RESULTS
+                    <div class="live-badge">
+                        <div class="live-dot"></div> LIVE SHEET
+                    </div>
+                </div>
+                <a class="sheet-link"
+                    href="https://docs.google.com/spreadsheets/d/1lh6q-dmO7Nqyf8Cd8-Z7uy4RBCy55BDrREsgHU3fI5w/edit"
+                    target="_blank">
+                    ↗ OPEN IN SHEETS
+                </a>
+            </div>
+
+            <div class="results-container" id="resultsContainer">
+                <div class="empty">
+                    <div class="empty-icon">◎</div>
+                    <div class="empty-title">NO DATA YET</div>
+                    <div class="empty-sub">Run a search or click "Refresh Sheet Data" to load existing leads from your
+                        Google Sheet.</div>
+                </div>
+            </div>
+
+            <div class="right-footer">
+                <div class="footer-info">Sheet ID: <span>1lh6q-dmO7Nq...</span></div>
+                <div class="last-updated" id="lastUpdated">Never refreshed</div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        const WEBHOOK = 'https://7c4c-2405-201-c403-1957-f980-831a-a588-4a30.ngrok-free.app/webhook/cbb4abee-ffe5-4d4a-8df3-cc52feff8e6d';
+        const ENRICH_WEBHOOK = 'https://7c4c-2405-201-c403-1957-f980-831a-a588-4a30.ngrok-free.app/webhook/51903c96-eed2-46ac-b4c6-a5109c48499a';
+        const SHEET_ID = '1lh6q-dmO7Nqyf8Cd8-Z7uy4RBCy55BDrREsgHU3fI5w';
+        const SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json`;
+        let runCount = 0;
+
+        function fill(el) {
+            document.getElementById('icpInput').value = el.textContent.trim();
+            document.getElementById('icpInput').focus();
+        }
+
+        function showStatus(type, msg) {
+            const bar = document.getElementById('statusBar');
+            bar.className = 'status show ' + type;
+            bar.innerHTML = `<div class="status-dot"></div><span>${msg}</span>`;
+        }
+
+        function hideStatus() {
+            document.getElementById('statusBar').className = 'status';
+        }
+
+        async function submit() {
+            const icp = document.getElementById('icpInput').value.trim();
+            if (!icp) { document.getElementById('icpInput').focus(); return; }
+            const btn = document.getElementById('submitBtn');
+            const btnText = document.getElementById('btnText');
+            btn.disabled = true;
+            btnText.textContent = 'RUNNING...';
+            showStatus('loading', 'Sending to n8n workflow — agent is searching and enriching leads...');
+            try {
+                const res = await fetch(WEBHOOK, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ icp })
+                });
+                if (res.ok) {
+                    runCount++;
+                    document.getElementById('statRuns').textContent = runCount;
+                    showStatus('success', 'Workflow triggered. Sheet will populate in a few moments — auto-refreshing...');
+                    setTimeout(() => loadSheet(), 5000);
+                } else {
+                    showStatus('error', `Webhook returned ${res.status}. Check your n8n workflow is active.`);
+                }
+            } catch (e) {
+                showStatus('error', 'Could not reach webhook. Your ngrok tunnel may be offline.');
+            }
+                        btnText.textContent = 'RUN LEAD SEARCH';
+        }
+
+        function getNoteKey(row, cols) {
+            // Use Name + Company or just first 3 values to create a unique identifier
+            const values = row.c.slice(0, 3).map(cell => cell && cell.v != null ? String(cell.v) : '');
+            return 'note_' + btoa(values.join('|')).substring(0, 32);
+        }
+
+        function saveNote(key, value) {
+            const notes = JSON.parse(localStorage.getItem('icp_leads_notes') || '{}');
+            notes[key] = value;
+            localStorage.setItem('icp_leads_notes', JSON.stringify(notes));
+
+            const statusEl = document.querySelector(`.status-${key}`);
+            if (statusEl) {
+                statusEl.classList.add('saved');
+                statusEl.textContent = 'Saved Locally';
+                setTimeout(() => statusEl.classList.remove('saved'), 2000);
+            }
+        }
+
+        async function saveAndSyncNote(key, value, rowNumber) {
+            saveNote(key, value);
+            
+            const statusEl = document.querySelector(`.status-${key}`);
+            if (statusEl) {
+                statusEl.classList.add('saved');
+                statusEl.textContent = 'Syncing...';
+                statusEl.style.color = 'var(--amber)';
+            }
+
+            try {
+                // We use the same webhook or a dedicated one if available
+                // For now, let's assume the user will set up an endpoint that handles {row, note}
+                const syncRes = await fetch(WEBHOOK, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        action: 'update_note',
+                        sheetId: SHEET_ID,
+                        row: rowNumber, 
+                        note: value 
+                    })
+                });
+                
+                if (syncRes.ok) {
+                    if (statusEl) {
+                        statusEl.textContent = 'Synced to Sheet ✓';
+                        statusEl.style.color = 'var(--green)';
+                    }
+                } else {
+                    throw new Error('Sync failed');
+                }
+            } catch (e) {
+                if (statusEl) {
+                    statusEl.textContent = 'Sync Error (Local Only)';
+                    statusEl.style.color = 'var(--red)';
+                }
+            }
+        }
+
+        function getNote(key) {
+            const notes = JSON.parse(localStorage.getItem('icp_leads_notes') || '{}');
+            return notes[key] || '';
+        }
+
+        async function loadSheet() {
+            showStatus('loading', 'Fetching data from Google Sheet...');
+            showSkeleton();
+            try {
+                const res = await fetch(SHEET_URL + '&t=' + Date.now());
+                const text = await res.text();
+                const json = JSON.parse(text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\)/)[1]);
+                const tbl = json.table;
+
+                if (!tbl || !tbl.rows || tbl.rows.length === 0) {
+                    document.getElementById('resultsContainer').innerHTML = `
+          <div class="empty">
+            <div class="empty-icon">◎</div>
+            <div class="empty-title">SHEET IS EMPTY</div>
+            <div class="empty-sub">Run a search above to start populating this sheet with leads.</div>
+          </div>`;
+                    document.getElementById('statRows').textContent = '0';
+                    document.getElementById('statCols').textContent = '—';
+                    hideStatus();
+                    return;
+                }
+
+                const cols = tbl.cols.map(c => c.label || c.id);
+                const rows = tbl.rows;
+
+                // Extract real labels from row 0
+                const headerRow = rows[0];
+                const realLabels = headerRow.c.map((cell, ci) => {
+                    const val = cell && cell.v != null ? String(cell.v) : '';
+                    return val || cols[ci];
+                });
+
+                // Find key indexes
+                const nameIdx = realLabels.findIndex(l => l.toLowerCase().includes('name'));
+                const notesIdx = realLabels.findIndex(l => l.toLowerCase().includes('note'));
+                const apolloIdIdx = realLabels.findIndex(l => l.toLowerCase().includes('apollo id'));
+                const roleIdx = realLabels.findIndex(l => l.toLowerCase().includes('title') || l.toLowerCase().includes('role') || l.toLowerCase().includes('position'));
+
+                // Enrichment check fields
+                const enrichmentFields = ['linkedin url', 'email address', 'main email body', 'follow up 1', 'follow up 2'];
+                const enrichmentIdxs = enrichmentFields.map(f => realLabels.findIndex(l => l.toLowerCase() === f));
+
+                document.getElementById('statRows').textContent = rows.length - 1;
+                document.getElementById('statCols').textContent = cols.length;
+                document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString();
+
+                let html = '<div class="cards-grid">';
+
+                rows.forEach((r, i) => {
+                    if (i === 0) return; // Skip header row
+
+                    const key = getNoteKey(r, cols);
+                    
+                    const titleIdx = nameIdx !== -1 ? nameIdx : 0;
+                    const mainTitle = r.c[titleIdx] && r.c[titleIdx].v ? String(r.c[titleIdx].v) : `Lead #${i}`;
+                    
+                    const apolloIdVal = apolloIdIdx !== -1 && r.c[apolloIdIdx] && r.c[apolloIdIdx].v ? String(r.c[apolloIdIdx].v) : '';
+                    const roleVal = roleIdx !== -1 && r.c[roleIdx] && r.c[roleIdx].v ? String(r.c[roleIdx].v) : 'Professional';
+
+                    // Check if already enriched
+                    const isEnriched = enrichmentIdxs.some(idx => idx !== -1 && r.c[idx] && r.c[idx].v);
+
+                    // Get or Load Note
+                    let noteValue = getNote(key); 
+                    if (notesIdx !== -1 && r.c[notesIdx] && r.c[notesIdx].v) {
+                        const sheetNote = String(r.c[notesIdx].v);
+                        if (sheetNote && !noteValue) noteValue = sheetNote;
+                    }
+
+                    html += `
+                                      <div class="card-header">
+                            <div class="card-title">${mainTitle}</div>
+                            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:2px">
+                                <div class="row-num" style="width:auto">#${i}</div>
+                                ${apolloIdVal ? `<div class="muted-text" style="font-size:9px; letter-spacing:0.02em; font-family:'Space Mono', monospace">${apolloIdVal}</div>` : ''}
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="card-role">${roleVal}</div>
+                            
+                            <div class="card-actions">
+                                ${apolloIdVal && !isEnriched ? `<button class="enrich-btn" style="margin-left:0" onclick="enrichLead('${apolloIdVal}', this, 'enrich-${i}')">Enrich Lead</button>` : ''}
+                                <button class="secondary-btn" onclick="toggleDetails('details-${i}')">Details</button>
+                                ${isEnriched ? `<button class="secondary-btn" onclick="toggleDetails('enrich-section-${i}')">Enriched Info</button>` : ''}
+                                <button class="secondary-btn view-full-btn" onclick="viewFullDetails(${i})">View Full Content ↗</button>
+                            </div>
+
+                            <div id="details-${i}" class="details-section">
+`;
+
+                    realLabels.forEach((colName, ci) => {
+                        // Skip rendering the field used as the title
+                        if (ci === titleIdx) return;
+                        // Skip Notes as it's in the footer
+                        if (ci === notesIdx) return;
+                        // Skip Apollo ID as it's in the header
+                        if (ci === apolloIdIdx) return;
+
+                        const cell = r.c && r.c[ci];
+                        const val = cell && cell.v != null ? String(cell.v) : '';
+                        if (!val) return;
+
+                        let display = val;
+                        if (val.startsWith('http')) {
+                            display = `<a href="${val}" target="_blank">View Link ↗</a>`;
+                        }
+
+                        // Special class for Apollo ID or similar IDs to de-emphasize
+                        const isId = colName.toLowerCase().includes('id');
+                        const isEnrichField = enrichmentFields.includes(colName.toLowerCase());
+                        const fieldClass = isId ? 'muted-text' : '';
+                        const containerClass = isEnrichField ? 'enrichment-info' : 'card-field';
+                        const labelClass = isEnrichField ? 'card-label' : (isId ? 'muted-text' : '');
+
+                        html += `
+                            <div class="${containerClass}">
+                                <span class="card-label ${labelClass}">${colName}</span>
+                                <span class="card-value ${fieldClass}">${display}</span>
+                            </div>`;
+                    });
+
+                    html += `
+                            </div>
+                            <div id="enrich-section-${i}" class="details-section">
+                                <div id="enrich-${i}" class="enriched-results" style="display:block; margin-top:0; background:transparent; border:none; padding:0"></div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <div class="notes-section">
+                                <div class="notes-header">
+                                    <span class="notes-label">Internal Notes</span>
+                                    <span class="notes-status status-${key}">Saved</span>
+                                </div>
+                                <textarea class="notes-input" 
+                                    placeholder="Add private notes here (syncs to sheet)..." 
+                                    onblur="saveAndSyncNote('${key}', this.value, ${i + 1})">${noteValue}</textarea>
+                            </div>
+                        </div>
+                    </div>`;
+                });
+
+                html += '</div>';
+                document.getElementById('resultsContainer').innerHTML = html;
+                hideStatus();
+
+            } catch (e) {
+                console.error(e);
+                document.getElementById('resultsContainer').innerHTML = `
+        <div class="empty">
+          <div class="empty-icon">✕</div>
+          <div class="empty-title">LOAD FAILED</div>
+          <div class="empty-sub">Make sure the sheet is set to "Anyone with link can view" in Share settings.</div>
+        </div>`;
+                showStatus('error', 'Could not load sheet. Check sharing permissions.');
+            }
+        }
+
+        async function enrichLead(apolloId, btn, containerId) {
+            if (!apolloId) return;
+            
+            const originalText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = 'ENRICHING...';
+            
+            const container = document.getElementById(containerId);
+            
+            try {
+                const res = await fetch(ENRICH_WEBHOOK, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ apollo_id: apolloId })
+                });
+                
+                if (!res.ok) throw new Error(`Status: ${res.status}`);
+                
+                const data = await res.json();
+                
+                // Format the data
+                let html = `
+                    <div class="enriched-title">Enriched Results</div>
+                    <div class="enriched-grid">
+                `;
+                
+                // Recursively render object/array data or just key-values
+                function renderData(obj, prefix = '') {
+                    let itemsHtml = '';
+                    for (const [key, value] of Object.entries(obj)) {
+                        if (value && typeof value === 'object' && !Array.isArray(value)) {
+                            itemsHtml += renderData(value, prefix + key + ' ');
+                        } else {
+                            const displayKey = (prefix + key).replace(/_/g, ' ');
+                            const displayValue = Array.isArray(value) ? value.join(', ') : value;
+                            if (displayValue === null || displayValue === undefined || displayValue === '') continue;
+                            
+                            itemsHtml += `
+                                <div class="enriched-item">
+                                    <span class="enriched-label">${displayKey}</span>
+                                    <span class="enriched-value">${displayValue}</span>
+                                </div>
+                            `;
+                        }
+                    }
+                    return itemsHtml;
+                }
+                
+                html += renderData(data);
+                html += '</div>';
+                
+                container.innerHTML = html;
+                container.classList.add('show');
+                
+                // Update button and card state
+                btn.textContent = 'ENRICHED ✓';
+                btn.style.background = 'var(--green)';
+                btn.style.borderColor = 'var(--green)';
+                
+                // Optionally hide button after a delay
+                setTimeout(() => {
+                    btn.style.display = 'none';
+                    const badge = document.createElement('div');
+                    badge.className = 'live-badge';
+                    badge.style.background = 'rgba(34, 197, 94, 0.08)';
+                    badge.style.borderColor = 'rgba(34, 197, 94, 0.2)';
+                    badge.style.color = '#86efac';
+                    badge.style.fontSize = '8px';
+                    badge.textContent = 'ENRICHED';
+                    btn.parentNode.insertBefore(badge, btn);
+                }, 2000);
+                
+            } catch (e) {
+                console.error('Enrichment error:', e);
+                btn.textContent = 'FAILED';
+                btn.style.background = 'var(--red)';
+                
+                container.innerHTML = `
+                    <div class="enriched-title" style="color: var(--red)">Enrichment Failed</div>
+                    <div class="enriched-value" style="font-size: 11px; color: var(--muted)">${e.message}. Please try again later.</div>
+                `;
+                container.classList.add('show');
+                
+                setTimeout(() => {
+                    btn.disabled = false;
+                    btn.textContent = originalText;
+                    btn.style.background = '';
+                    btn.style.borderColor = '';
+                }, 3000);
+            }
+        }
+
+        function toggleDetails(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.toggle('show');
+        }
+
+        async function viewFullDetails(rowIndex) {
+            // Get the current sheet data from memory or re-fetch
+            const res = await fetch(SHEET_URL);
+            const text = await res.text();
+            const json = JSON.parse(text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\)/)[1]);
+            const row = json.table.rows[rowIndex];
+            const cols = json.table.cols.map(c => c.label || c.id);
+            const headerRow = json.table.rows[0];
+            const labels = headerRow.c.map((cell, ci) => (cell && cell.v != null ? String(cell.v) : '') || cols[ci]);
+
+            const leadData = {
+                labels: labels,
+                values: row.c.map(cell => cell && cell.v != null ? String(cell.v) : '')
+            };
+
+            localStorage.setItem('selected_lead', JSON.stringify(leadData));
+            window.location.href = 'details.html';
+        }
+
+        function showSkeleton() {
+            let html = '<div class="cards-grid">';
+            for (let i = 0; i < 6; i++) {
+                html += `
+                <div class="skel-card">
+                    <div class="skel-line" style="width: 40%; height: 20px; margin-bottom: 10px;"></div>
+                    <div class="skel-line" style="width: 80%;"></div>
+                    <div class="skel-line" style="width: 60%;"></div>
+                    <div class="skel-line" style="width: 90%;"></div>
+                    <div class="skel-line" style="margin-top: auto; height: 60px;"></div>
+                </div>`;
+            }
+            html += '</div>';
+            document.getElementById('resultsContainer').innerHTML = html;
+        }
+
+        loadSheet();
+    </script>
+</body>
+
+</html>
