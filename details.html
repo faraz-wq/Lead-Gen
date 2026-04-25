@@ -653,6 +653,15 @@
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
             document.getElementById(tabId).classList.add('active');
             btn.classList.add('active');
+
+            // Trigger resize for editors inside the newly shown tab
+            if (tabId === 'emails') {
+                const activePane = document.querySelector('.email-pane:not([style*="display: none"])');
+                if (activePane) {
+                    const textarea = activePane.querySelector('textarea');
+                    if (textarea) autoResize(textarea);
+                }
+            }
         }
 
         function autoResize(textarea) {
